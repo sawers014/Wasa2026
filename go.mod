@@ -1,6 +1,6 @@
-module git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated
+module github.com/sawers014/Wasa2026
 
-go 1.26
+go 1.26.0
 
 require (
 	github.com/ardanlabs/conf/v3 v3.13.0

@@ -1,0 +1,9 @@
+# Local-only: the app dials PostgreSQL on the default port 5432 of the computer,
+# while the main file maps 5433 -> 5432. This override keeps 5433 and adds a
+# second mapping so the dsn in demo/config.yml works as written.
+# (Docker Compose merges these files from the demo/ directory, per DEV-ENVIRONMENT.md.)
+services:
+  postgres:
+    ports:
+      - "5433:5432"
+      - "5432:5432"

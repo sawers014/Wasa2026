@@ -43,8 +43,8 @@ import (
 	"errors"
 	"net/http"
 
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database"
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/objectstorage"
+	"github.com/sawers014/Wasa2026/service/database"
+	"github.com/sawers014/Wasa2026/service/objectstorage"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/sirupsen/logrus"

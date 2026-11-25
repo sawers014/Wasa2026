@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/api/reqcontext"
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database"
+	"github.com/sawers014/Wasa2026/service/api/reqcontext"
+	"github.com/sawers014/Wasa2026/service/database"
 )
 
 // nameInfo is the JSON representation of the example name, shared by the name

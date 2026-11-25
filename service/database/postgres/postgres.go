@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database"
+	"github.com/sawers014/Wasa2026/service/database"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
 )
 

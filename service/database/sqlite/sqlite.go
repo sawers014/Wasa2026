@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	"git.sapienzaapps.it/fantasticcoffee/fantastic-coffee-decaffeinated/service/database"
+	"github.com/sawers014/Wasa2026/service/database"
 	_ "github.com/mattn/go-sqlite3" // registers the "sqlite3" driver
 )
 

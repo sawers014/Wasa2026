@@ -10,6 +10,9 @@ import (
 	"time"
 )
 
+// defaultConfigPath is the value of the conf default of Config.Path below: a missing file there is not an error.
+const defaultConfigPath = "/conf/config.yml"
+
 // WebAPIConfiguration describes the web API configuration. This structure is automatically parsed by
 // loadConfiguration and values from flags, environment variable or configuration file will be loaded.
 type WebAPIConfiguration struct {
@@ -68,8 +71,14 @@ func loadConfiguration() (WebAPIConfiguration, error) {
 		return cfg, fmt.Errorf("parsing config: %w", err)
 	}
 
-	// Override values from YAML if specified and if it exists (useful in k8s/compose)
+	// Override values from YAML if specified. The default path is allowed to be missing (k8s/compose may not mount
+	// it), but a path passed explicitly (--config-path or CFG_CONFIG_PATH) must exist: silently using the defaults
+	// would hide a typo or a wrong working directory.
 	fp, err := os.Open(cfg.Config.Path)
+	if os.IsNotExist(err) && cfg.Config.Path != defaultConfigPath {
+		wd, _ := os.Getwd()
+		return cfg, fmt.Errorf("config file %q not found (working directory: %s): %w", cfg.Config.Path, wd, err)
+	}
 	if err != nil && !os.IsNotExist(err) {
 		return cfg, fmt.Errorf("can't read the config file, while it exists: %w", err)
 	} else if err == nil {

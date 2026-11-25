@@ -2,14 +2,14 @@ openapi: 3.0.3
 info:
   title: WASATextPlus API
   description:
-    API for WASATextPlus. users can log in, chat, send text/photo/file
+    API for WASATextPlus. Users can log in, chat, send text/photo/file
     messages, react, create groups, and upload files with S3 URLs.
   version: "1.0"
 tags:
   - name: login
     description: Login and registration.
   - name: users
-    description: Manage the authenticated user's profile.
+    description: Manage users and profile.
   - name: uploads
     description: Request file upload URLs.
   - name: files
@@ -31,8 +31,8 @@ paths:
         - login
       summary: Log in or register
       description:
-        if username exists, log in. otherwise create the user.
-        return an id that is the Bearer token.
+        If username exists, log in. Otherwise create the user.
+        Return an id that is the Bearer token.
       operationId: doLogin
       security: []
       requestBody:
@@ -56,14 +56,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /users:
+    get:
+      tags:
+        - users
+      summary: Search or list users
+      description:
+        Returns existing users, optionally filtered by username.
+      operationId: searchUsers
+      parameters:
+        - name: username
+          in: query
+          required: false
+          description: Username filter
+          schema:
+            type: string
+            description: Partial or full username to search for.
+            pattern: '^[a-zA-Z0-9_-]{1,16}$'
+            minLength: 1
+            maxLength: 16
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                description: Matching users.
+                minItems: 0
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid search query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: No authorization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /users/me/name:
     put:
       tags:
         - users
       summary: Change my username
       description:
-        update the authenticated user name.
-        the new name must not be taken by another user.
+        Update the authenticated user name.
+        The new name must not be taken by another user.
       operationId: setMyUserName
       requestBody:
         description: New username
@@ -104,7 +148,7 @@ paths:
         - users
       summary: Change my profile photo
       description:
-        set a new profile photo. the file must be already uploaded
+        Set a new profile photo. The file must be already uploaded
         via createUpload.
       operationId: setMyPhoto
       requestBody: # differenza con wasaText
@@ -118,7 +162,7 @@ paths:
         "204":
           description: Photo updated
         "400":
-          description: invalid photo or file not found
+          description: Invalid photo or file not found
           content:
             application/json:
               schema:
@@ -136,10 +180,10 @@ paths:
         - uploads
       summary: Get a presigned upload URL
       description: #ulteriore differenza con wastext
-        ask for permission to upload a file. return a file ID and a
+        Ask for permission to upload a file. Return a file ID and an
         S3 URL. The frontend uploads the file directly to S3.
         The URL has the declared size, and files larger than
-        the 100 Mb are rejected.
+        100 MB are rejected.
       operationId: createUpload
       requestBody:
         description: File info
@@ -156,7 +200,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/FileUploadResponse"
         "400":
-          description: invalid request or file too large
+          description: Invalid request or file too large
           content:
             application/json:
               schema:
@@ -214,8 +258,8 @@ paths:
         - conversations
       summary: List my conversations
       description:
-        returns the user conversations in reverse chronological order.
-        each item shows the name/photo, last message time, and a preview.
+        Returns the user conversations in reverse chronological order.
+        Each item shows the name/photo, last message time, and a preview.
       operationId: getMyConversations
       responses:
         "200":
@@ -292,7 +336,7 @@ paths:
         - conversations
       summary: Get conversation details
       description:
-        returns all messages in reverse chronological order.
+        Returns all messages in reverse chronological order.
         Each message includes timestamp, content, sender, status, and reactions.
       operationId: getConversation
       responses:
@@ -332,7 +376,7 @@ paths:
         - messages
       summary: Send a message
       description:
-        send a text, photo, or file message. For photo/file, the file must
+        Send a text, photo, or file message. For photo/file, the file must
         already be uploaded via createUpload. Use replyToMessageId to reply.
       operationId: sendMessage
       requestBody:
@@ -384,9 +428,9 @@ paths:
       tags:
         - messages
       summary: Forward a message
-      description:  #i file sono "puntati" e non copiati
-        Forward a message to another conversation. Files are not copied!!
-        the new message points to the same file ID.
+      description: #i file sono "puntati" e non copiati
+        Forward a message to another conversation. Files are not copied.
+        The new message points to the same file ID.
       operationId: forwardMessage
       requestBody:
         description: Destination conversation
@@ -415,7 +459,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: msg or conversation not found
+          description: Message or conversation not found
           content:
             application/json:
               schema:
@@ -438,7 +482,7 @@ paths:
         - reactions
       summary: React to a message
       description:
-        add an emoji reaction to a message.
+        Add an emoji reaction to a message.
       operationId: commentMessage
       requestBody:
         description: Reaction
@@ -605,7 +649,7 @@ paths:
         - groups
       summary: Add a user to a group
       description:
-        add another user to the group.
+        Add another user to the group.
       operationId: addToGroup
       requestBody:
         description: User to add
@@ -750,7 +794,7 @@ paths:
         "204":
           description: Photo updated
         "400":
-          description: invalid photo or file not found
+          description: Invalid photo or file not found
           content:
             application/json:
               schema:
@@ -893,7 +937,7 @@ components:
         size:
           type: integer
           format: int64
-          description: size in bytes. Must not exceed 100mb.
+          description: Size in bytes. Must not exceed 100 MB.
           minimum: 1
           maximum: 104857600
           example: 1048576
@@ -962,7 +1006,7 @@ components:
           example: 321213
         downloadUrl:
           type: string
-          description: presigned download URL, if user is allowed.
+          description: Presigned download URL, if user is allowed.
           pattern: '^https?://[^\s/$.?#].[^\s]*$'
           minLength: 9
           maxLength: 4096
@@ -984,7 +1028,7 @@ components:
 
     ConversationSummary:
       type: object
-      description: Conversation details and a preview of its latest message.
+      description: Conversation summary and preview of its latest message.
       properties:
         id:
           type: string
@@ -1003,7 +1047,7 @@ components:
             - group
         name:
           type: string
-          description: username for direct, group name for groups.
+          description: Username for direct conversations or group name.
           pattern: '^.{1,64}$'
           minLength: 1
           maxLength: 64
@@ -1028,7 +1072,7 @@ components:
           maxLength: 256
         lastMessageType:
           type: string
-          description: Type of the latest message.
+          description: Message content type.
           pattern: '^(text|photo|file)$'
           minLength: 4
           maxLength: 5
@@ -1100,7 +1144,9 @@ components:
           minLength: 1
           maxLength: 128
         sender:
-          $ref: "#/components/schemas/User"
+          description: User who sent the message.
+          allOf:
+            - $ref: "#/components/schemas/User"
         timestamp:
           type: string
           description: Time the message was sent in ISO 8601 format.
@@ -1125,7 +1171,9 @@ components:
           minLength: 0
           maxLength: 4096
         file:
-          $ref: "#/components/schemas/FileMetadata"
+          description: Attached file metadata for photo or file messages.
+          allOf:
+            - $ref: "#/components/schemas/FileMetadata"
         replyToMessageId:
           type: string
           description: Identifier of the message being replied to, when applicable.
@@ -1173,7 +1221,9 @@ components:
           minLength: 1
           maxLength: 128
         user:
-          $ref: "#/components/schemas/User"
+          description: User who posted the reaction.
+          allOf:
+            - $ref: "#/components/schemas/User"
         emoji:
           type: string
           description: Emoji used for the reaction.
@@ -1200,7 +1250,7 @@ components:
             - file
         content:
           type: string
-          description: required for text. optional caption for photo/file.
+          description: Required for text. Optional caption for photo/file.
           pattern: '^[\s\S]{0,4096}$'
           minLength: 0
           maxLength: 4096
@@ -1287,7 +1337,7 @@ components:
           maxLength: 64
         photoUrl:
           type: string
-          description: presigned URL for the group photo.
+          description: Presigned URL for the group photo.
           pattern: '^https?://[^\s/$.?#].[^\s]*$'
           minLength: 9
           maxLength: 4096

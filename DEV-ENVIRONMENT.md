@@ -31,6 +31,9 @@ You need Docker with Docker Compose (Docker Desktop includes both). With Podman,
 ```shell
 cd demo
 docker compose up -d
+
+sudo systemctl start docker
+
 ```
 
 `up` creates and starts the containers described in `docker-compose.yml`; `-d` runs them in the background. The first
