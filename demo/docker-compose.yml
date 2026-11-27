@@ -1,6 +1,6 @@
 # Example Docker Compose file that runs, on your computer, the external services the web API can use:
 #
-#   * postgres - a PostgreSQL server (needed only if you use PostgreSQL instead of SQLite)
+#   * postgres - a PostgreSQL server (required by the web API)
 #   * garage   - a Garage server, an S3-compatible object storage (needed only if you store files)
 #
 # The web API itself is not started here: run it as usual with `go run ./cmd/webapi/`, pointing it to these services.

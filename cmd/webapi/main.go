@@ -27,19 +27,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/sawers014/Wasa2026/service/api"
-	"github.com/sawers014/Wasa2026/service/database"
-	"github.com/sawers014/Wasa2026/service/database/postgres"
-	"github.com/sawers014/Wasa2026/service/database/sqlite"
-	"github.com/sawers014/Wasa2026/service/objectstorage"
-	"github.com/sawers014/Wasa2026/service/objectstorage/s3"
-	"github.com/ardanlabs/conf/v3"
-	"github.com/sirupsen/logrus"
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
+
+	"github.com/ardanlabs/conf/v3"
+	"github.com/sawers014/Wasa2026/service/api"
+	"github.com/sawers014/Wasa2026/service/database/postgres"
+	"github.com/sawers014/Wasa2026/service/objectstorage/s3"
+	"github.com/sirupsen/logrus"
 )
 
 // main is the program entry point. The only purpose of this function is to call run() and set the exit code if there is
@@ -83,17 +80,8 @@ func run() error {
 	// Start Database: open the configured database and apply pending migrations
 	// before the API starts serving requests.
 	logger.Println("initializing database support")
-	var db database.AppDatabase
-	switch strings.ToLower(cfg.DB.Driver) {
-	case "sqlite":
-		logger.Infof("using SQLite database %s", cfg.DB.Filename)
-		db, err = sqlite.New(context.Background(), cfg.DB.Filename)
-	case "postgres":
-		logger.Info("using PostgreSQL database")
-		db, err = postgres.New(context.Background(), cfg.DB.DSN)
-	default:
-		err = fmt.Errorf("unsupported database driver %q (use \"sqlite\" or \"postgres\")", cfg.DB.Driver)
-	}
+	logger.Info("using PostgreSQL database")
+	db, err := postgres.New(context.Background(), cfg.DB.DSN)
 	if err != nil {
 		logger.WithError(err).Error("error initializing the database")
 		return fmt.Errorf("initializing the database: %w", err)
@@ -103,23 +91,18 @@ func run() error {
 		_ = db.Close()
 	}()
 
-	// Start the object storage, only if an endpoint is configured: it is optional.
-	var storage objectstorage.ObjectStorage
-	if cfg.S3.Endpoint == "" {
-		logger.Info("object storage disabled (no S3 endpoint configured)")
-	} else {
-		logger.Infof("using S3 object storage at %s, bucket %s", cfg.S3.Endpoint, cfg.S3.Bucket)
-		storage, err = s3.New(context.Background(), s3.Config{
-			Endpoint:        cfg.S3.Endpoint,
-			Region:          cfg.S3.Region,
-			Bucket:          cfg.S3.Bucket,
-			AccessKeyID:     cfg.S3.AccessKeyID,
-			SecretAccessKey: cfg.S3.SecretAccessKey,
-		})
-		if err != nil {
-			logger.WithError(err).Error("error initializing the object storage")
-			return fmt.Errorf("initializing the object storage: %w", err)
-		}
+	// Start the object storage.
+	logger.Infof("using S3 object storage at %s, bucket %s", cfg.S3.Endpoint, cfg.S3.Bucket)
+	storage, err := s3.New(context.Background(), s3.Config{
+		Endpoint:        cfg.S3.Endpoint,
+		Region:          cfg.S3.Region,
+		Bucket:          cfg.S3.Bucket,
+		AccessKeyID:     cfg.S3.AccessKeyID,
+		SecretAccessKey: cfg.S3.SecretAccessKey,
+	})
+	if err != nil {
+		logger.WithError(err).Error("error initializing the object storage")
+		return fmt.Errorf("initializing the object storage: %w", err)
 	}
 
 	// Start (main) API server
@@ -136,9 +119,11 @@ func run() error {
 
 	// Create the API router
 	apirouter, err := api.New(api.Config{
-		Logger:   logger,
-		Database: db,
-		Storage:  storage,
+		Logger:              logger,
+		Database:            db,
+		Storage:             storage,
+		MaxUploadSize:       cfg.Uploads.MaxSize,
+		StaleFileExpiration: cfg.Uploads.Expiration,
 	})
 	if err != nil {
 		logger.WithError(err).Error("error creating the API server instance")

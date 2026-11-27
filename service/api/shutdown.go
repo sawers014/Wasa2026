@@ -1,6 +1,7 @@
 package api
 
-// Close should close everything opened in the lifecycle of the `_router`; for example, background goroutines.
+// Close stops the background goroutines started by the API package.
 func (rt *_router) Close() error {
+	rt.cleanupCancel()
 	return nil
 }

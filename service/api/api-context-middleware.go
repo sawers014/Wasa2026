@@ -3,8 +3,8 @@ package api
 import (
 	"net/http"
 
-	"github.com/sawers014/Wasa2026/service/api/reqcontext"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/sawers014/Wasa2026/service/api/reqcontext"
 	"github.com/sirupsen/logrus"
 )
 

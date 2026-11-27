@@ -4,8 +4,8 @@
 #
 #   go run ./cmd/webapi/ --config-path demo/config.yml
 #
-# Every option is commented out, so the defaults are used (SQLite in /tmp/decaf.db, no object storage). Uncomment
-# only what you want to change. Values written here take precedence over environment variables and command line flags.
+# Every option below can be set here; values written here take precedence over environment variables and command line
+# flags. The db and s3 sections are required: the web API exits at startup if any of their values is missing.
 #
 # The db and s3 values below match the PostgreSQL and Garage services of demo/docker-compose.yml: see
 # DEV-ENVIRONMENT.md (in the repository root) for how to start and prepare them.
@@ -21,11 +21,10 @@
 #  writetimeout: 5s
 #  shutdowntimeout: 5s
 
-# The database. The default is SQLite, in the file /tmp/decaf.db; to use PostgreSQL, uncomment driver and dsn.
+# The database. PostgreSQL is required; driver must be "postgres".
 db:
   driver: postgres
   dsn: postgres://decaf:decaf@localhost:5432/decaf?sslmode=disable
-#  filename: /tmp/decaf.db      # SQLite only
 
 # The object storage. It is enabled only when endpoint is set: then all the other values are required (see DEV-ENVIRONMENT.md, step 5).
 s3:

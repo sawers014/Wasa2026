@@ -1,14 +1,13 @@
 # Development environment: PostgreSQL and Garage on your computer
 
 The `demo/` directory contains everything needed to run, on your computer, the two external services that the web API
-can use:
+requires:
 
-* **PostgreSQL**, if you use it instead of SQLite (see "Choosing a database" in `README.md`);
-* **Garage**, an S3-compatible object storage, if your project stores files (see "Object storage" in `README.md`).
+* **PostgreSQL**, the database (see "Database" in `README.md`);
+* **Garage**, an S3-compatible object storage, where all files are stored (see "Object storage" in `README.md`).
 
-You do not need Docker, PostgreSQL, or Garage just to run the API: from the repository root, `go run ./cmd/webapi/`
-starts it with the default SQLite database and object storage disabled. Use the instructions below only if you want
-to develop with PostgreSQL or file storage. The project requires Go 1.26 or newer.
+The web API requires both services: it exits at startup if their configuration is missing. The project requires Go 1.26
+or newer.
 
 | File | What it is |
 |---|---|

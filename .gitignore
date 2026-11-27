@@ -14,3 +14,7 @@ docker-compose.log
 
 .vscode/*
 !.vscode/extensions.json
+
+# Build artifacts (go build)
+/healthcheck
+/webapi

@@ -14,8 +14,8 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/sawers014/Wasa2026/service/database"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
+	"github.com/sawers014/Wasa2026/service/database"
 )
 
 // migrationsFS embeds every .sql file in the migrations directory into the

@@ -14,9 +14,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/sawers014/Wasa2026/service/objectstorage"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
+	"github.com/sawers014/Wasa2026/service/objectstorage"
 )
 
 // Config contains the parameters to connect to the S3-compatible service. All fields are required.

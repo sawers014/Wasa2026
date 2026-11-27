@@ -14,9 +14,8 @@ The full version can be found in the "Fantastic Coffee" repository.
 * `demo/` contains an example configuration file for the web API (`config.yml`), and a Docker Compose setup to run PostgreSQL and Garage on your computer (see `DEV-ENVIRONMENT.md`)
 * `doc/` contains the documentation (usually, for APIs, this means an OpenAPI file)
 * `service/` has all packages for implementing project-specific functionalities
-	* `service/api` contains an example of an API server (see "HTTP router" below)
-	* `service/database` contains the data access layer: the `AppDatabase` interface and the shared migration runner. Two implementations are included; you can keep both or only the one you need (see "Choosing a database" below):
-		* `service/database/sqlite` implements `AppDatabase` with SQLite
+	* `service/api` contains the API server (see "HTTP router" below)
+	* `service/database` contains the data access layer: the `AppDatabase` interface and the shared migration runner
 		* `service/database/postgres` implements `AppDatabase` with PostgreSQL
 	
 	  The schema is managed with SQL migrations (see "Database migrations" below).
@@ -56,41 +55,22 @@ For more information about vendoring:
 * https://go.dev/ref/mod#vendoring
 * https://www.ardanlabs.com/blog/2020/04/modules-06-vendoring.html
 
-## Choosing a database
+## Database
 
-The project includes two complete examples of the data layer, one for each supported database:
+The data layer is PostgreSQL only, implemented in `service/database/postgres` behind the `database.AppDatabase`
+interface (`service/database/database.go`). The schema is created and updated at startup by the SQL migrations in
+`service/database/postgres/migrations/`.
 
-| | SQLite | PostgreSQL |
-|---|---|---|
-| Package | `service/database/sqlite` | `service/database/postgres` |
-| What you need | nothing: the database is a local file | a running PostgreSQL server |
-| Go driver | `github.com/mattn/go-sqlite3` | `github.com/jackc/pgx/v5` |
-| Query placeholders | `?` | `$1`, `$2`, ... |
+The database is configured with these options (like every other option, they can be set with an environment variable,
+a command line flag or the configuration file):
 
-Both packages implement the same `database.AppDatabase` interface (`service/database/database.go`), so the API handlers
-work with either of them without any change.
-
-You can keep both and let whoever runs the program pick one at startup with the configuration (see "Selecting the
-database"), or support only one and delete the other (see "Deleting the database you do not use").
-
-Keep in mind that supporting both means doing everything twice: every `AppDatabase` method has to be implemented in
-both packages, and every migration has to be written in both `migrations/` directories, with the same file name and the
-SQL of each database.
-
-If you are a WASA student: keep in mind that WASAText strictly requires SQLite.
-
-### Selecting the database
-
-The database is selected with the `DB.Driver` configuration option (`sqlite` by default). Like every other option, it
-can be set with an environment variable, a command line flag or the configuration file:
-
-| Option | Environment variable | Flag | Used by |
+| Option | Environment variable | Flag | Description |
 |---|---|---|---|
-| `DB.Driver` | `CFG_DB_DRIVER` | `--db-driver` | both (`sqlite` or `postgres`) |
-| `DB.Filename` | `CFG_DB_FILENAME` | `--db-filename` | SQLite: path of the database file (default `/tmp/decaf.db`) |
-| `DB.DSN` | `CFG_DB_DSN` | `--db-dsn` | PostgreSQL: connection string |
+| `DB.Driver` | `CFG_DB_DRIVER` | `--db-driver` | must be `postgres` |
+| `DB.DSN` | `CFG_DB_DSN` | `--db-dsn` | PostgreSQL connection string |
 
-`DEV-ENVIRONMENT.md` explains how to run a PostgreSQL instance on your machine using Docker.
+Both are required: the web API exits at startup with an error if they are missing. `DEV-ENVIRONMENT.md` explains how to
+run a PostgreSQL instance on your machine using Docker.
 
 For example, to run with PostgreSQL:
 
@@ -105,28 +85,6 @@ db:
   driver: postgres
   dsn: postgres://user:password@localhost:5432/decaf?sslmode=disable
 ```
-
-### Deleting the database you do not use
-
-If you only require to support one database, you can safely delete the other implementation:
-
-1. Delete the directory of the database you do not use: `service/database/postgres/` if you need SQLite, or
-   `service/database/sqlite/` if you need PostgreSQL.
-2. In `cmd/webapi/main.go`, replace the `switch` on `cfg.DB.Driver` with a single call to the package you kept, and
-   remove the import of the deleted package (and of `strings`, which is used only by the `switch`). For example, if you
-   kept SQLite, the code becomes:
-
-   ```go
-   var db database.AppDatabase
-   logger.Infof("using SQLite database %s", cfg.DB.Filename)
-   db, err = sqlite.New(context.Background(), cfg.DB.Filename)
-   if err != nil {
-   	// ... unchanged
-   ```
-3. Remove the options you no longer use from `cmd/webapi/load-configuration.go` (`Driver`, and either
-   `Filename` or `DSN`).
-4. Run `go mod tidy` and then `go mod vendor` to remove the unused driver from `go.mod` and `vendor/` (see "Go vendoring"
-   above), and check that `go build ./...` still works.
 
 ### Differences to keep in mind
 
@@ -316,15 +274,14 @@ library:
   interface.
 * `service/objectstorage/s3` implements it for S3-compatible services.
 
-Object storage is **optional**: it is enabled only when the S3 endpoint is configured. Otherwise the web API starts
-without it, and the `Storage` field of `api.Config` is `nil`: handlers that use it must check for `nil` first (the
-example replies `503 Service Unavailable`).
+Object storage is **required**: the web API exits at startup if any of its settings is missing, and checks that it can
+reach the bucket.
 
 ### Configuration
 
 | Environment variable | Flag | Example | Description |
 |---|---|---|---|
-| `CFG_S3_ENDPOINT` | `--s3-endpoint` | `http://localhost:3900` | S3 API endpoint, used both by the backend and for generating presigned URLs. It must start with `http://` or `https://`. If empty, object storage is disabled |
+| `CFG_S3_ENDPOINT` | `--s3-endpoint` | `http://localhost:3900` | S3 API endpoint, used both by the backend and for generating presigned URLs. It must start with `http://` or `https://` |
 | `CFG_S3_REGION` | `--s3-region` | `eu-south-1` | Region used for signing requests (for Garage, it is the `s3_region` value in `garage.toml`) |
 | `CFG_S3_BUCKET` | `--s3-bucket` | `wasatextplus` | Name of the bucket where files are stored. It must already exist |
 | `CFG_S3_ACCESS_KEY_ID` | `--s3-access-key-id` | `GK3515373e4c851ebaad366558` | Access key ID |
@@ -341,9 +298,9 @@ s3:
   secretaccesskey: 7d37d093...
 ```
 
-When the endpoint is set, all the other values are required, and the web API checks at startup that it can reach the
-bucket: if anything is wrong (a missing value, a wrong region or key, a bucket that does not exist), the server does
-not start and the error explains why.
+All values are required, and the web API checks at startup that it can reach the bucket: if anything is wrong (a
+missing value, a wrong region or key, a bucket that does not exist), the server does not start and the error explains
+why.
 
 ### Presigned URLs: how files are uploaded and downloaded
 
@@ -351,33 +308,33 @@ Files are not sent through the web API. Instead, the web API gives the client a 
 signed with the access key, that allows the client (for example, the browser) to upload or download one specific file
 directly to/from the object storage. The web API only decides who can do what, and the files never pass through it.
 
-The example endpoints `PUT /example-photo` and `GET /example-photo` (`service/api/set-example-photo.go` and
-`service/api/get-example-photo.go`) upload and download a single JPEG photo, stored under the fixed key
-`example-photo`:
+The API uses presigned URLs as follows:
 
-1. The client asks to upload a photo, sending its size:
-   `PUT /example-photo` with body `{"size": 123456}`. The web API checks the size (maximum 10 MB) and replies with
-   `{"url": "...", "contentType": "image/jpeg"}`.
-2. The client uploads the photo directly to the object storage, with an HTTP `PUT` to that URL:
+1. The client calls `POST /uploads` with the file name, MIME type and size. The web API checks the size against
+   `CFG_UPLOADS_MAXSIZE` (100 MB by default), assigns a random file identifier and replies with
+   `{"fileId": "...", "uploadUrl": "..."}`.
+2. The client uploads the file directly to the object storage with an HTTP `PUT` to that URL:
 
    ```js
-   await fetch(reply.url, {method: "PUT", body: file, headers: {"Content-Type": reply.contentType}})
+   await fetch(reply.uploadUrl, {method: "PUT", body: file, headers: {"Content-Type": file.type}})
    ```
-3. To show the photo, the client calls `GET /example-photo`, which replies with `{"url": "..."}` (or `404` if no photo
-   has been uploaded yet), and uses the URL directly, for example as the `src` of an `<img>`.
+3. The client uses the `fileId` in `sendMessage`, `setMyPhoto` or `setGroupPhoto`. Before accepting it, the web API
+   checks that the upload belongs to the user and that the file actually exists in the object storage.
+4. To download a file, the client uses the presigned `downloadUrl` returned in conversation messages, or calls
+   `GET /files/{fileId}`. The web API returns a URL only to users allowed to see the file.
 
 Things to know:
 
 * **The size and the content type are part of the upload URL signature**: the object storage rejects the upload
   (`403 Forbidden`) if the file has a different size or is sent with a different `Content-Type`. This is how the web API
-  enforces the maximum size. The object storage does not check that the file is really a JPEG: the client declares it.
-* **Presigned URLs expire** (after 5 minutes in the example): request a new one when needed, do not store them.
+  enforces the maximum size. The object storage does not check that the file is really an image: the client declares it.
+* **Presigned URLs expire** (after 15 minutes for uploads and 5 minutes for downloads): request a new one when needed,
+  do not store them.
 * **The endpoint must be reachable by whoever uses the URL.** Presigned URLs contain the address of
   `CFG_S3_ENDPOINT`, so it must be an address that the browser can reach (`http://localhost:3900` is fine while
   developing on your computer), not a name that works only inside a Docker network.
-* In a real application, generate a new key for each file (for example, a random UUID) instead of a fixed one. After
-  the client uploads the file, call `Stat` to check that the upload actually happened (and its size and type) before
-  saving the key in the database.
+* Uploaded files that are never used are deleted after `CFG_UPLOADS_EXPIRATION` (24 hours by default), both from the
+  object storage and from the database.
 * The interface also has `Put` and `Get`, which upload and download through the web API. Use them only for files that
   the backend creates itself (for example, generated thumbnails).
 
@@ -420,21 +377,6 @@ policy of the web API (`cmd/webapi/cors.go`); you can restrict it to the address
 If you are given a ready Garage instance, you only need its endpoint, region, bucket and access key. To run your own
 for development, follow the step-by-step guide in `DEV-ENVIRONMENT.md`: it explains how to run Garage and PostgreSQL with Docker
 Compose, how to prepare it (storage layout, bucket, access key and CORS rule) and how to connect the web API to it.
-
-### Removing object storage
-
-If your project does not need to store files, you can remove object storage completely:
-
-1. Delete the `service/objectstorage/` directory.
-2. Delete the example: `service/api/get-example-photo.go`, `service/api/set-example-photo.go`, and their two routes in
-   `service/api/api-handler.go`.
-3. In `service/api/api.go`, remove the `Storage` field from `Config`, the `storage` field from `_router` (and the line
-   that sets it in `New`), and the `objectstorage` import.
-4. In `cmd/webapi/main.go`, remove the block that starts the object storage, the `Storage: storage` line passed to
-   `api.New`, and the `objectstorage` and `s3` imports.
-5. In `cmd/webapi/load-configuration.go`, remove the `S3` block.
-6. Run `go mod tidy` and then `go mod vendor` to remove `minio-go` from `go.mod` and `vendor/`, and check that
-   `go build ./...` still works.
 
 ## Node/YARN vendoring
 
