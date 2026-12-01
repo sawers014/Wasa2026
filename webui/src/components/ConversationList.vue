@@ -78,8 +78,7 @@ export default {
 				No conversations yet. Start one with the buttons above.
 			</p>
 			<RouterLink v-for="conversation in conversations" :key="conversation.id"
-				:to="'/c/' + conversation.id" class="conversation-item" active-class="active"
-				data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu">
+				:to="'/c/' + conversation.id" class="conversation-item" active-class="active">
 				<Avatar :name="conversation.name" :photo-url="conversation.photoUrl" :size="42"/>
 				<span class="conversation-text">
 					<span class="conversation-line">

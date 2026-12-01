@@ -3,6 +3,7 @@ import Avatar from './components/Avatar.vue'
 import ConversationList from './components/ConversationList.vue'
 import NewChatModal from './components/NewChatModal.vue'
 import NewGroupModal from './components/NewGroupModal.vue'
+import Offcanvas from 'bootstrap/js/dist/offcanvas'
 import {api} from './services/api.js'
 import {clearSession, getToken, getName} from './services/session.js'
 
@@ -27,6 +28,7 @@ export default {
 		},
 		'$route.path'(path) {
 			if (path !== '/login') this.loadSelf()
+			this.closeSidebar()
 		},
 	},
 	mounted() {
@@ -41,6 +43,11 @@ export default {
 	methods: {
 		toggleTheme() {
 			this.theme = this.theme === 'dark' ? 'light' : 'dark'
+		},
+		// The sidebar is an offcanvas below md; close it after navigating to a chat.
+		closeSidebar() {
+			const sidebar = document.getElementById('sidebarMenu')
+			Offcanvas.getInstance(sidebar)?.hide()
 		},
 		onSessionExpired() {
 			if (this.$route.path !== '/login') {

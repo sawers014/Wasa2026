@@ -36,6 +36,15 @@ export default {
 			if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
 			return `${(size / (1024 * 1024)).toFixed(1)} MB`
 		},
+		status() {
+			return ['delivered', 'read'].includes(this.message.status) ? this.message.status : 'sent'
+		},
+		statusLabel() {
+			return {sent: 'Sent', delivered: 'Delivered', read: 'Read'}[this.status]
+		},
+		statusIcon() {
+			return this.status === 'sent' ? 'bi-check2' : 'bi-check2-all'
+		},
 	},
 }
 </script>
@@ -69,7 +78,13 @@ export default {
 				<p v-if="message.content" class="mb-0 mt-2 message-text w-100">{{ message.content }}</p>
 			</div>
 
-			<div class="message-time">{{ time }}</div>
+			<div class="message-meta">
+				<span class="message-time">{{ time }}</span>
+				<span v-if="own" class="message-status" :class="'status-' + status"
+					:title="statusLabel" :aria-label="statusLabel">
+					<i :class="'bi ' + statusIcon" aria-hidden="true"></i>
+				</span>
+			</div>
 		</div>
 	</div>
 </template>
@@ -147,10 +162,27 @@ export default {
 	color: var(--bs-secondary-color);
 }
 
-.message-time {
+.message-meta {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.25rem;
 	margin-top: 0.15rem;
+}
+
+.message-time {
 	font-size: 0.7rem;
 	color: var(--bs-secondary-color);
-	text-align: right;
+}
+
+.message-status {
+	display: inline-flex;
+	font-size: 0.85rem;
+	line-height: 1;
+	color: var(--bs-secondary-color);
+}
+
+.message-status.status-read {
+	color: var(--fc-accent);
 }
 </style>

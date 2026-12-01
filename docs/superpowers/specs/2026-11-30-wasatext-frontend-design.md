@@ -26,8 +26,8 @@ and see new messages appear without refreshing.
 
 ## Non-goals
 
-- Reactions, replies, forwarding, deleting messages, and read/delivery checkmarks (deliberately skipped in the
-  chosen scope). The backend still records delivery/read as a side effect of the list/detail requests.
+- Reactions, replies, forwarding and deleting messages (deliberately skipped in the chosen scope). The backend still
+  records delivery/read as a side effect of the list/detail requests.
 - Notifications, offline support, message search, push, typing indicators.
 - Rebuilding the template from scratch or adding a component/state/test framework.
 - Embedding the SPA in the Go binary (the existing optional `webui` build tag stays as is).
@@ -104,7 +104,8 @@ profile link, logout.
 - `ChatView.vue` — `GET /conversations/{id}` on open (which also marks messages read server-side) and every 2 s
   while visible; header with name/photo and group settings; message list scrolled to newest.
 - `MessageItem.vue` — text, inline photo, file card with download URL; sender name and timestamp; own vs other
-  alignment.
+  alignment; delivery status on your own messages (single check: sent, double check: delivered, highlighted double
+  check: read).
 - `MessageComposer.vue` — textarea; attach button opens a file picker; selected file shows name/size and an optional
   caption; sends `type: text|photo|file` via `POST /conversations/{id}/messages`.
 - `NewChatModal.vue` — debounced `GET /users?username=` plus the unfiltered list; starts `POST /conversations`.
@@ -133,8 +134,8 @@ profile link, logout.
 - Backend bring-up as above; `bash scripts/api-smoke-test.sh` passes.
 - `yarn build-prod` must pass; `yarn dev` serves the app.
 - Manual flow against the running backend: login → search user → direct chat → text → photo upload → file upload →
-  other user sees them via polling → group create → rename/photo/add/leave → profile rename/photo → reload keeps
-  session → logout.
+  other user sees them via polling → sent/delivered/read ticks update → group create → rename/photo/add/leave →
+  profile rename/photo → reload keeps session → logout.
 
 ## Left to the builder
 

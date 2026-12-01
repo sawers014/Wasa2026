@@ -20,4 +20,5 @@ app.config.globalProperties.$axios = axios;
 app.component("ErrorMsg", ErrorMsg);
 app.component("LoadingSpinner", LoadingSpinner);
 app.use(router)
-app.mount('#app')
+// Mount after the first navigation so the shell never renders before the guard resolves.
+router.isReady().then(() => app.mount('#app'))

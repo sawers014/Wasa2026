@@ -467,10 +467,13 @@ on the first failure. Set `API` to point at a different backend (default `http:/
 ### Manual UI checklist
 
 1. Log in with a username (3-16 characters).
-2. Start a chat with another user; send a text message, a photo and a file, and download the file.
-3. Create a group, add a member, rename it, change its photo, then leave it.
-4. Change your username and profile photo from the profile page.
-5. Keep the app open in two browsers (or two accounts) and check that new messages appear without reloading.
+2. Open a conversation from the sidebar list; start a new one with another user if the list is empty.
+3. Send a text message, a photo and a file; download the file. Your own messages show a check when sent, a double
+   check when delivered and a highlighted double check when the other user reads them.
+4. Create a group, add a member, rename it, change its photo, then leave it.
+5. Change your username and profile photo from the profile page.
+6. Keep the app open in two browsers (or two accounts) and check that new messages and read ticks appear without
+   reloading.
 
 ## How to build for production / homework delivery
 
