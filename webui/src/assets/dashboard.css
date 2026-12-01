@@ -95,3 +95,44 @@ body {
 .topbar {
 	min-height: 3.5rem;
 }
+
+/* Chat shell */
+
+.sidebar {
+	--bs-offcanvas-width: 300px;
+	width: 300px;
+}
+
+.user-card {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+
+.user-card-name {
+	flex-grow: 1;
+	min-width: 0;
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.chat-main {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+}
+
+@media (min-width: 768px) {
+	.app-body {
+		height: 100vh;
+	}
+
+	.app-content {
+		height: 100vh;
+	}
+}
