@@ -22,7 +22,8 @@ The full version can be found in the "Fantastic Coffee" repository.
 	* `service/objectstorage` contains the object storage layer: the `ObjectStorage` interface, and its implementation for S3-compatible services in `service/objectstorage/s3` (see "Object storage" below)
 	* `service/globaltime` contains a wrapper package for `time.Time` (useful in unit testing)
 * `vendor/` is managed by Go, and contains a copy of all dependencies
-* `webui/` is an example of a web frontend in Vue.js; it includes:
+* `webui/` is the WASATextPlus web frontend in Vue.js; it includes:
+	* the chat UI: login, user list, direct and group conversations, text/photo/file messages, group settings and profile
 	* Bootstrap 5 and Bootstrap Icons (installed with yarn)
 	* a small dashboard layout (responsive sidebar, light/dark color mode)
 	* Go code for release embedding
@@ -418,20 +419,20 @@ go build -tags webui ./cmd/webapi/
 
 ## How to run (in development mode)
 
-Use Go 1.26 or newer, and run the command from the repository root (the directory containing `go.mod`). The API
-executable is in `cmd/webapi/`, so run the package rather than `main.go` directly. This starts the backend with the
-default SQLite database (`/tmp/decaf.db`) and no object storage; Docker is not required:
+Use Go 1.26 or newer and run the command from the repository root (the directory containing `go.mod`). The API
+executable is in `cmd/webapi/`, so run the package rather than `main.go` directly. The backend requires PostgreSQL and
+an S3-compatible object storage: start both with Docker Compose, then start the API with the demo configuration:
 
 ```shell
-go run ./cmd/webapi/
-```
-
-To use PostgreSQL or Garage instead, start and configure those services as described in `DEV-ENVIRONMENT.md`, then
-pass the configuration file:
-
-```shell
+cd demo && docker compose up -d && cd ..
 go run ./cmd/webapi/ --config-path demo/config.yml
 ```
+
+`demo/config.yml` points at PostgreSQL on `localhost:5432` and Garage on `localhost:3900`; `DEV-ENVIRONMENT.md`
+explains how to prepare them (storage layout, bucket, access key and the CORS rule the browser needs for uploads).
+Without `--config-path` you must provide every required option yourself (`CFG_DB_DRIVER`, `CFG_DB_DSN`,
+`CFG_S3_ENDPOINT`, `CFG_S3_REGION`, `CFG_S3_BUCKET`, `CFG_S3_ACCESS_KEY_ID`, `CFG_S3_SECRET_ACCESS_KEY`); otherwise
+the backend exits at startup with a `missing required configuration` error.
 
 If you want to launch the WebUI, open a new tab and launch:
 
@@ -441,12 +442,35 @@ If you want to launch the WebUI, open a new tab and launch:
 yarn run dev
 ```
 
+Then open `http://localhost:5173`.
+
 The WebUI sends its requests to the web API at `http://localhost:3000` (the default `apihost`). To try the WebUI from another device on your local network (for example, your phone), replace `localhost` with the IP
 address of your computer in the network (for example `CFG_API_URL=http://192.168.1.10:3000`): on the other device,
 `localhost` means the device itself, so the WebUI running there would look for the web API on that device instead of on
 your computer. Also add `--host` (`yarn run dev --host`), because by default the development server
 accepts connections only from your computer. If you use object storage, the same applies to the S3 `endpoint`, since it
 is the address the browser uses for the presigned URLs, and should be reachable by both the backend and the frontend.
+
+### API smoke test
+
+With PostgreSQL, Garage and the backend running, exercise the whole API end to end:
+
+```shell
+bash scripts/api-smoke-test.sh
+```
+
+It needs `curl` and `jq`. The script creates three throwaway users and checks authentication, user listing and
+renaming, direct conversations, presigned uploads, read status, replies, reactions, groups (create, add, rename,
+photo, leave), file permissions and message deletion. It prints `ALL API CHECKS PASSED` on success and exits non-zero
+on the first failure. Set `API` to point at a different backend (default `http://127.0.0.1:3000`).
+
+### Manual UI checklist
+
+1. Log in with a username (3-16 characters).
+2. Start a chat with another user; send a text message, a photo and a file, and download the file.
+3. Create a group, add a member, rename it, change its photo, then leave it.
+4. Change your username and profile photo from the profile page.
+5. Keep the app open in two browsers (or two accounts) and check that new messages appear without reloading.
 
 ## How to build for production / homework delivery
 
