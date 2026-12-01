@@ -1,11 +1,13 @@
 <script>
 import Avatar from './components/Avatar.vue'
 import ConversationList from './components/ConversationList.vue'
+import NewChatModal from './components/NewChatModal.vue'
+import NewGroupModal from './components/NewGroupModal.vue'
 import {api} from './services/api.js'
 import {clearSession, getToken, getName} from './services/session.js'
 
 export default {
-	components: {Avatar, ConversationList},
+	components: {Avatar, ConversationList, NewChatModal, NewGroupModal},
 	data() {
 		return {
 			theme: localStorage.getItem('theme') ||
@@ -59,6 +61,12 @@ export default {
 			clearSession()
 			this.$router.push('/login')
 		},
+		onCreated(conversation) {
+			this.newChatOpen = false
+			this.newGroupOpen = false
+			this.$refs.conversationList?.load()
+			this.$router.push(`/c/${conversation.id}`)
+		},
 	},
 }
 </script>
@@ -82,15 +90,17 @@ export default {
 
 				<div class="user-card">
 					<Avatar :name="self.name" :photo-url="self.photoUrl" :size="38"/>
-					<div class="user-card-name">{{ self.name }}</div>
+					<RouterLink to="/profile" class="user-card-name text-decoration-none">
+						{{ self.name }}
+					</RouterLink>
 					<button class="btn btn-sm btn-outline-secondary" type="button" title="Log out"
 						@click="logout">
 						<i class="bi bi-box-arrow-right"></i>
 					</button>
 				</div>
 
-				<ConversationList class="flex-grow-1" @new-chat="newChatOpen = true"
-					@new-group="newGroupOpen = true"/>
+				<ConversationList ref="conversationList" class="flex-grow-1"
+					@new-chat="newChatOpen = true" @new-group="newGroupOpen = true"/>
 			</div>
 		</aside>
 
@@ -116,6 +126,9 @@ export default {
 				<RouterView/>
 			</main>
 		</div>
+
+		<NewChatModal v-if="newChatOpen" @close="newChatOpen = false" @created="onCreated"/>
+		<NewGroupModal v-if="newGroupOpen" @close="newGroupOpen = false" @created="onCreated"/>
 	</div>
 </template>
 

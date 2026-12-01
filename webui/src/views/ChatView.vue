@@ -2,11 +2,12 @@
 import Avatar from '../components/Avatar.vue'
 import MessageItem from '../components/MessageItem.vue'
 import MessageComposer from '../components/MessageComposer.vue'
+import GroupSettingsModal from '../components/GroupSettingsModal.vue'
 import {api, apiErrorMessage} from '../services/api.js'
 import {getToken} from '../services/session.js'
 
 export default {
-	components: {Avatar, MessageItem, MessageComposer},
+	components: {Avatar, MessageItem, MessageComposer, GroupSettingsModal},
 	data() {
 		return {
 			conversation: null,
@@ -15,6 +16,7 @@ export default {
 			notFound: false,
 			timer: null,
 			lastCount: -1,
+			groupSettingsOpen: false,
 		}
 	},
 	computed: {
@@ -86,6 +88,11 @@ export default {
 		isOwn(message) {
 			return message.sender.identifier === getToken()
 		},
+		onLeft() {
+			this.groupSettingsOpen = false
+			this.stop()
+			this.$router.push('/')
+		},
 	},
 }
 </script>
@@ -108,6 +115,10 @@ export default {
 					<span v-else>Direct message</span>
 				</div>
 			</div>
+			<button v-if="conversation.type === 'group'" class="btn btn-sm btn-outline-secondary"
+				type="button" title="Group settings" @click="groupSettingsOpen = true">
+				<i class="bi bi-gear"></i>
+			</button>
 		</header>
 
 		<div v-if="errormsg" class="alert alert-warning m-2 py-1 px-2 small">{{ errormsg }}</div>
@@ -129,6 +140,9 @@ export default {
 		</div>
 
 		<MessageComposer v-if="conversation" :conversation-id="conversationId" @sent="load"/>
+
+		<GroupSettingsModal v-if="groupSettingsOpen && conversation" :conversation="conversation"
+			@close="groupSettingsOpen = false" @done="load" @left="onLeft"/>
 	</div>
 </template>
 

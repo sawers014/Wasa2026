@@ -1,6 +1,7 @@
 import {createRouter, createWebHashHistory} from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import ChatView from '../views/ChatView.vue'
+import ProfileView from '../views/ProfileView.vue'
 import {getToken} from '../services/session.js'
 
 const router = createRouter({
@@ -9,6 +10,7 @@ const router = createRouter({
 		{path: '/login', component: LoginView},
 		{path: '/', component: ChatView},
 		{path: '/c/:id', component: ChatView},
+		{path: '/profile', component: ProfileView},
 	]
 })
 
