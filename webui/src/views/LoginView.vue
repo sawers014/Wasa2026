@@ -23,12 +23,6 @@ export default {
 			try {
 				const data = await api.login(name)
 				setSession(data.identifier, name)
-				// Recover the profile photo now; failure is not fatal.
-				try {
-					await api.searchUsers()
-				} catch {
-					// The shell retries on mount.
-				}
 				await this.$router.push('/')
 			} catch (e) {
 				this.errormsg = apiErrorMessage(e)

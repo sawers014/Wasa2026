@@ -59,7 +59,7 @@ export const api = {
 	},
 
 	async addToGroup(id, identifier) {
-		await client.put(`/groups/${encodeURIComponent(id)}/members`, {identifier})
+		await client.post(`/groups/${encodeURIComponent(id)}/members`, {identifier})
 	},
 
 	async leaveGroup(id) {

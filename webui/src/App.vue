@@ -25,6 +25,9 @@ export default {
 				localStorage.setItem('theme', value)
 			},
 		},
+		'$route.path'(path) {
+			if (path !== '/login') this.loadSelf()
+		},
 	},
 	mounted() {
 		window.addEventListener('session-expired', this.onSessionExpired)
@@ -45,6 +48,7 @@ export default {
 			}
 		},
 		async loadSelf() {
+			if (!getToken()) return
 			try {
 				const users = await api.searchUsers()
 				const me = users.find((user) => user.identifier === getToken())
@@ -72,7 +76,11 @@ export default {
 </script>
 
 <template>
-	<div class="app-body">
+	<div v-if="$route.path === '/login'" class="login-shell">
+		<RouterView/>
+	</div>
+
+	<div v-else class="app-body">
 		<aside id="sidebarMenu" class="sidebar offcanvas-md offcanvas-start" tabindex="-1"
 			aria-labelledby="sidebarMenuLabel">
 			<div class="sidebar-inner">

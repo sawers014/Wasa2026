@@ -31,5 +31,5 @@ s3:
   endpoint: http://localhost:3900
   region: garage
   bucket: decaf
-  accesskeyid: GKc5caed0f511abea110adc3d9
-  secretaccesskey: 74050096e36dc3667b2796fe8402a32dfbad1bd29694ccdde1f9bb2e39677f9d
+  accesskeyid: GK8646dfe264cc784612f5db54
+  secretaccesskey: bc030747503442cf611d884116e13feda2da99f66620efabb43f3fc6a558d92e
