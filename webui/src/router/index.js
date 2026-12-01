@@ -1,14 +1,24 @@
 import {createRouter, createWebHashHistory} from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import LoginView from '../views/LoginView.vue'
+import ChatView from '../views/ChatView.vue'
+import {getToken} from '../services/session.js'
 
 const router = createRouter({
 	history: createWebHashHistory(import.meta.env.BASE_URL),
 	routes: [
-		{path: '/', component: HomeView},
-		{path: '/link1', component: HomeView},
-		{path: '/link2', component: HomeView},
-		{path: '/some/:id/link', component: HomeView},
+		{path: '/login', component: LoginView},
+		{path: '/', component: ChatView},
+		{path: '/c/:id', component: ChatView},
 	]
+})
+
+router.beforeEach((to) => {
+	if (to.path !== '/login' && !getToken()) {
+		return '/login'
+	}
+	if (to.path === '/login' && getToken()) {
+		return '/'
+	}
 })
 
 export default router
