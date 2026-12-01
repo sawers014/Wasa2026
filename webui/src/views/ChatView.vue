@@ -1,11 +1,12 @@
 <script>
 import Avatar from '../components/Avatar.vue'
 import MessageItem from '../components/MessageItem.vue'
+import MessageComposer from '../components/MessageComposer.vue'
 import {api, apiErrorMessage} from '../services/api.js'
 import {getToken} from '../services/session.js'
 
 export default {
-	components: {Avatar, MessageItem},
+	components: {Avatar, MessageItem, MessageComposer},
 	data() {
 		return {
 			conversation: null,
@@ -126,6 +127,8 @@ export default {
 				:own="isOwn(message)"
 				:show-sender="conversation.type === 'group' && !isOwn(message)"/>
 		</div>
+
+		<MessageComposer v-if="conversation" :conversation-id="conversationId" @sent="load"/>
 	</div>
 </template>
 
