@@ -3,11 +3,12 @@ import Avatar from '../components/Avatar.vue'
 import MessageItem from '../components/MessageItem.vue'
 import MessageComposer from '../components/MessageComposer.vue'
 import GroupSettingsModal from '../components/GroupSettingsModal.vue'
+import ForwardModal from '../components/ForwardModal.vue'
 import {api, apiErrorMessage} from '../services/api.js'
 import {getToken} from '../services/session.js'
 
 export default {
-	components: {Avatar, MessageItem, MessageComposer, GroupSettingsModal},
+	components: {Avatar, MessageItem, MessageComposer, GroupSettingsModal, ForwardModal},
 	data() {
 		return {
 			conversation: null,
@@ -17,6 +18,8 @@ export default {
 			timer: null,
 			lastCount: -1,
 			groupSettingsOpen: false,
+			replyTo: null,
+			forwardMessage: null,
 		}
 	},
 	computed: {
@@ -28,6 +31,13 @@ export default {
 		},
 		memberCount() {
 			return this.conversation?.members?.length || 0
+		},
+		messagesById() {
+			const map = {}
+			for (const message of this.conversation?.messages || []) {
+				map[message.id] = message
+			}
+			return map
 		},
 	},
 	watch: {
@@ -48,6 +58,8 @@ export default {
 			this.errormsg = null
 			this.notFound = false
 			this.lastCount = -1
+			this.replyTo = null
+			this.forwardMessage = null
 			if (!this.conversationId) return
 			this.load()
 			this.timer = setInterval(() => {
@@ -87,6 +99,48 @@ export default {
 		},
 		isOwn(message) {
 			return message.sender.identifier === getToken()
+		},
+		replyTarget(message) {
+			return this.messagesById[message.replyToMessageId] || null
+		},
+		onReply(message) {
+			this.replyTo = message
+		},
+		onForward(message) {
+			this.forwardMessage = message
+		},
+		async react({message, emoji}) {
+			try {
+				await api.commentMessage(message.id, emoji)
+				await this.load()
+			} catch (e) {
+				this.errormsg = apiErrorMessage(e)
+			}
+		},
+		async unreact({message, reactionId}) {
+			try {
+				await api.uncommentMessage(message.id, reactionId)
+				await this.load()
+			} catch (e) {
+				this.errormsg = apiErrorMessage(e)
+			}
+		},
+		async remove(message) {
+			if (!window.confirm('Delete this message?')) return
+			try {
+				await api.deleteMessage(message.id)
+				await this.load()
+			} catch (e) {
+				this.errormsg = apiErrorMessage(e)
+			}
+		},
+		onSent() {
+			this.replyTo = null
+			this.load()
+		},
+		onForwarded() {
+			this.forwardMessage = null
+			this.load()
 		},
 		onLeft() {
 			this.groupSettingsOpen = false
@@ -136,13 +190,21 @@ export default {
 			</p>
 			<MessageItem v-for="message in messages" :key="message.id" :message="message"
 				:own="isOwn(message)"
-				:show-sender="conversation.type === 'group' && !isOwn(message)"/>
+				:show-sender="conversation.type === 'group' && !isOwn(message)"
+				:reply-to="replyTarget(message)"
+				@reply="onReply" @forward="onForward" @react="react" @unreact="unreact"
+				@delete="remove"/>
 		</div>
 
-		<MessageComposer v-if="conversation" :conversation-id="conversationId" @sent="load"/>
+		<MessageComposer v-if="conversation" :conversation-id="conversationId" :reply-to="replyTo"
+			@sent="onSent" @cancel-reply="replyTo = null"/>
 
 		<GroupSettingsModal v-if="groupSettingsOpen && conversation" :conversation="conversation"
 			@close="groupSettingsOpen = false" @done="load" @left="onLeft"/>
+
+		<ForwardModal v-if="forwardMessage" :message="forwardMessage"
+			:current-conversation-id="conversationId" @close="forwardMessage = null"
+			@forwarded="onForwarded"/>
 	</div>
 </template>
 

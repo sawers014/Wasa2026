@@ -4,8 +4,9 @@ import {api, apiErrorMessage} from '../services/api.js'
 export default {
 	props: {
 		conversationId: {type: String, required: true},
+		replyTo: {type: Object, default: null},
 	},
-	emits: ['sent'],
+	emits: ['sent', 'cancel-reply'],
 	data() {
 		return {
 			text: '',
@@ -23,6 +24,12 @@ export default {
 			if (size < 1024) return `${size} B`
 			if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
 			return `${(size / (1024 * 1024)).toFixed(1)} MB`
+		},
+		replyPreview() {
+			if (!this.replyTo) return ''
+			if (this.replyTo.type === 'photo') return 'Photo'
+			if (this.replyTo.type === 'file') return this.replyTo.file?.fileName || 'File'
+			return this.replyTo.content || 'Message'
 		},
 	},
 	methods: {
@@ -42,6 +49,7 @@ export default {
 			this.busy = true
 			this.errormsg = null
 			try {
+				const replyToMessageId = this.replyTo?.id || ''
 				if (this.file) {
 					const file = this.file
 					const type = file.type.startsWith('image/') ? 'photo' : 'file'
@@ -50,12 +58,14 @@ export default {
 						type,
 						content: this.text.trim(),
 						fileId,
+						replyToMessageId,
 					})
 				} else {
 					await api.sendMessage(this.conversationId, {
 						type: 'text',
 						content: this.text.trim(),
 						fileId: '',
+						replyToMessageId,
 					})
 				}
 				this.text = ''
@@ -73,6 +83,16 @@ export default {
 <template>
 	<div class="composer border-top">
 		<div v-if="errormsg" class="alert alert-warning py-1 px-2 small mb-2">{{ errormsg }}</div>
+
+		<div v-if="replyTo" class="composer-file composer-reply">
+			<i class="bi bi-reply"></i>
+			<span class="composer-file-name">{{ replyTo.sender?.name }}</span>
+			<span class="text-body-secondary small text-truncate">{{ replyPreview }}</span>
+			<button class="btn btn-sm btn-link text-danger p-0 ms-auto" type="button"
+				title="Cancel reply" @click="$emit('cancel-reply')">
+				<i class="bi bi-x-lg"></i>
+			</button>
+		</div>
 
 		<div v-if="file" class="composer-file">
 			<i class="bi bi-paperclip"></i>

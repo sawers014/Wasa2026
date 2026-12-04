@@ -1,0 +1,8 @@
+.git
+.gitignore
+.superpowers
+docs
+webui/node_modules
+webui/dist
+**/*.log
+WASATextPlus.pdf

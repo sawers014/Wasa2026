@@ -1,0 +1,15 @@
+# Frontend image: builds the Vue SPA with Vite and serves it with nginx.
+FROM node:24 AS builder
+
+WORKDIR /app/webui
+COPY webui/ ./
+
+# CFG_API_URL is baked into the bundle at build time.
+ARG CFG_API_URL=http://localhost:3000
+ENV CFG_API_URL=${CFG_API_URL}
+RUN node .yarn/releases/yarn-4.5.0.cjs install --immutable --immutable-cache
+RUN node .yarn/releases/yarn-4.5.0.cjs vite build --mode production
+
+FROM nginx:stable
+COPY --from=builder /app/webui/dist /usr/share/nginx/html
+EXPOSE 80

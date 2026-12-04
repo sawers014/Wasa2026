@@ -38,10 +38,36 @@ export const api = {
 		return data
 	},
 
-	async sendMessage(conversationId, {type, content = '', fileId = ''}) {
+	async sendMessage(conversationId, {type, content = '', fileId = '', replyToMessageId = ''}) {
 		const {data} = await client.post(`/conversations/${encodeURIComponent(conversationId)}/messages`, {
-			type, content, fileId,
+			type, content, fileId, replyToMessageId,
 		})
+		return data
+	},
+
+	async forwardMessage(messageId, targetConversationId) {
+		const {data} = await client.post(`/messages/${encodeURIComponent(messageId)}/forward`, {
+			targetConversationId,
+		})
+		return data
+	},
+
+	async commentMessage(messageId, emoji) {
+		const {data} = await client.post(`/messages/${encodeURIComponent(messageId)}/comments`, {emoji})
+		return data
+	},
+
+	async uncommentMessage(messageId, commentId) {
+		await client.delete(
+			`/messages/${encodeURIComponent(messageId)}/comments/${encodeURIComponent(commentId)}`)
+	},
+
+	async deleteMessage(messageId) {
+		await client.delete(`/messages/${encodeURIComponent(messageId)}`)
+	},
+
+	async getFile(fileId) {
+		const {data} = await client.get(`/files/${encodeURIComponent(fileId)}`)
 		return data
 	},
 

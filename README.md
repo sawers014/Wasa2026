@@ -485,6 +485,30 @@ yarn run build-prod
 
 For "Web and Software Architecture" students: before committing and pushing your work for grading, please read the section below named "My build works when I use `yarn run dev`, however there is a Javascript crash in production/grading"
 
+## Docker images
+
+The two images required by the homework are built from the repository root:
+
+```shell
+# Backend: compiles the Go web API and runs it on port 3000.
+docker build -f Dockerfile.backend -t wasatext-backend .
+
+# Frontend: builds the Vue SPA and serves it with nginx on port 80.
+# CFG_API_URL is baked into the bundle at build time.
+docker build -f Dockerfile.frontend --build-arg CFG_API_URL=http://localhost:3000 -t wasatext-frontend .
+```
+
+Run them with the backend configuration environment variables (see "How to run" above):
+
+```shell
+docker run --rm -p 3000:3000 \
+  -e CFG_DB_DRIVER=postgres -e CFG_DB_DSN='postgres://user:password@host:5432/decaf?sslmode=disable' \
+  -e CFG_S3_ENDPOINT=http://localhost:3900 -e CFG_S3_REGION=garage -e CFG_S3_BUCKET=decaf \
+  -e CFG_S3_ACCESS_KEY_ID=... -e CFG_S3_SECRET_ACCESS_KEY=... \
+  wasatext-backend
+docker run --rm -p 8080:80 wasatext-frontend
+```
+
 ## Known issues
 
 ### My build works when I use `yarn run dev`, however there is a Javascript crash in production/grading
